@@ -28,8 +28,10 @@ module.exports = async(sender, receiver, message, createdDatetime, context) => {
     //CHECK QUERY
     var mssg = message.toLowerCase();
     var type_full = mssg.match(/(treatment for|treat|diagnose|describe)(,*)/i);
-    var type = type_full[1];
-    mssg = mssg.replace(type_full[0], '').trim();
+    var type = type_full ? type_full[1] : null;
+    if (type_full) {
+        mssg = mssg.replace(type_full[0], '').trim();
+    }
     console.log(type);
     console.log(mssg);
     
@@ -42,11 +44,19 @@ module.exports = async(sender, receiver, message, createdDatetime, context) => {
             
             //PARSE
             var age_full = mssg.match(/(\d+)(,*)/);
+            var sex_full = mssg.match(/\b(female|male|girl|boy|f|m)\b(,*)/i);
+            if (!age_full || !sex_full) {
+                await lib.messagebird.tel.sms({
+                    originator: receiver,
+                    recipient: sender,
+                    body: "Error: BAD format: <" + pull + "> Please include age, sex, and symptoms."
+                });
+                break;
+            }
             var age = age_full[1];
             mssg = mssg.replace(age_full[0], '').trim();
             console.log("age: " + age);
             
-            var sex_full = mssg.match(/(male|female|m|f|boy|girl)(,*)/i);
             var sex = sex_full[1];
             mssg = mssg.replace(sex_full[0], '').trim();
             if (sex == 'm' || sex == 'boy') sex = 'male';
